@@ -43,6 +43,9 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.5")
     val bom = platform("androidx.compose:compose-bom:2024.09.00")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.13.1")
