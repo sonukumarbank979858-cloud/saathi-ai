@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.sonu.saathi"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.sonu.saathi"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${project.property("FIREBASE_PROJECT_ID")}\"")
