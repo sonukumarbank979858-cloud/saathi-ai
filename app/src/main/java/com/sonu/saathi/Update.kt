@@ -38,8 +38,8 @@ object Updater {
         manager.appUpdateInfo.addOnSuccessListener { info ->
             if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
                 try {
-                    manager.startUpdateFlowForResult(info, launcher,
-                        AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build())
+                    if (!manager.startUpdateFlowForResult(info, launcher,
+                        AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build())) openPlayStore(ctx)
                 } catch (_: Exception) {
                     Toast.makeText(ctx, "अपडेट फिर से शुरू नहीं हो सका।", Toast.LENGTH_SHORT).show()
                 }
