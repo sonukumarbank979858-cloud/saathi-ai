@@ -44,7 +44,20 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk_root" "$sdk_root" >> "$GITHUB_ENV"
       - name: Build test APK and AAB
-        run: gradle assembleDebug bundleDebug lintDebug --no-daemon --stacktrace
+        # Use Google's documented cache for public Maven Central dependencies in CI only.
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/saathi-maven.init.gradle" <<'GRADLE'
+          gradle.beforeSettings { s ->
+              [s.pluginManagement.repositories, s.dependencyResolutionManagement.repositories].each { handler ->
+                  handler.maven { repo ->
+                      repo.name = 'GoogleHostedMavenCentral'
+                      repo.url = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+                  }
+              }
+          }
+          GRADLE
+          gradle --init-script "$RUNNER_TEMP/saathi-maven.init.gradle" assembleDebug bundleDebug lintDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: play-ci-debug
