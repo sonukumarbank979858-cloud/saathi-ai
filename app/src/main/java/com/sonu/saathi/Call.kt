@@ -320,6 +320,7 @@ fun CallScreen(
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun LoopVideo(url: String, modifier: Modifier) {
     val ctx = LocalContext.current
