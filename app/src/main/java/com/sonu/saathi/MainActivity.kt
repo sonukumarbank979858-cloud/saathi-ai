@@ -151,37 +151,36 @@ fun App() {
         chars?.firstOrNull { it.id == id }?.let { openChat = it; Launch.chatId.value = null }
     }
 
-    // In-app update.
+    // In-app update using Google Play.
     var newBuild by remember { mutableStateOf<Int?>(null) }
-    var dl by remember { mutableStateOf<Float?>(null) }
-    var dlFile by remember { mutableStateOf<java.io.File?>(null) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { newBuild = Updater.check() }
+    val updateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK)
+            android.widget.Toast.makeText(ctx, "अपडेट पूरा नहीं हुआ। बाद में पुनः प्रयास करें।",
+                android.widget.Toast.LENGTH_SHORT).show()
+    }
+    LaunchedEffect(Unit) { Updater.check(ctx, onResult = { newBuild = it }) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, ctx, updateLauncher) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME)
+                Updater.resumeUpdate(ctx, updateLauncher)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     if (newBuild != null) AlertDialog(
-        onDismissRequest = { if (dl == null) newBuild = null },
+        onDismissRequest = { newBuild = null },
         title = { Text("नया अपडेट आया है 🎉") },
-        text = {
-            Column {
-                Text("साथी AI का नया वर्ज़न (बिल्ड ${newBuild}) तैयार है। ${config["updateNote"]?.toString().orEmpty()}")
-                dl?.let { Spacer(Modifier.height(10.dp)); LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
-            }
-        },
+        text = { Text("साथी AI का नया वर्ज़न (बिल्ड ${newBuild}) तैयार है। ${config["updateNote"]?.toString().orEmpty()}") },
         confirmButton = {
-            TextButton(enabled = dl == null || dlFile != null, onClick = {
-                val f = dlFile
-                if (f != null) {
-                    if (Updater.canInstall(ctx)) Updater.install(ctx, f) else Updater.openInstallPermission(ctx)
-                } else {
-                    dl = 0f
-                    scope.launch {
-                        try { dlFile = Updater.download(ctx) { p -> dl = p }; dl = 1f
-                            if (Updater.canInstall(ctx)) Updater.install(ctx, dlFile!!) else Updater.openInstallPermission(ctx)
-                        } catch (e: Exception) { dl = null; Updater.openInBrowser(ctx) }
-                    }
-                }
-            }) { Text(if (dlFile != null) "इंस्टॉल करें" else if (dl != null) "डाउनलोड हो रहा है…" else "अभी अपडेट करें") }
+            TextButton(onClick = {
+                newBuild = null
+                Updater.startUpdate(ctx, updateLauncher)
+            }) { Text("अभी अपडेट करें") }
         },
-        dismissButton = { if (dl == null) TextButton(onClick = { newBuild = null }) { Text("बाद में") } },
+        dismissButton = { TextButton(onClick = { newBuild = null }) { Text("बाद में") } }
     )
 
     when {
@@ -221,11 +220,10 @@ fun App() {
                         1 -> GalleryScreen(chars!!, t) { viewImage = it }
                         2 -> MessagesScreen(chars!!, store, t) { openChat = it }
                         else -> SettingsScreen(store, t, streak, lang, { lang = it; store.language = it }, checkUpdate = {
-                            scope.launch {
-                                val n = Updater.check()
-                                if (n == null) android.widget.Toast.makeText(ctx, "आप सबसे नए वर्ज़न पर हैं ✔", android.widget.Toast.LENGTH_SHORT).show()
+                            Updater.check(ctx, onResult = { n ->
+                                if (n == null) android.widget.Toast.makeText(ctx, "अभी कोई नया अपडेट उपलब्ध नहीं है।", android.widget.Toast.LENGTH_SHORT).show()
                                 newBuild = n
-                            }
+                            }, onError = { Updater.openPlayStore(ctx) })
                         }) { reload++ }
                     }
                 }

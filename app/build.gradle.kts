@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.sonu.saathi"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.sonu.saathi"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${project.property("FIREBASE_PROJECT_ID")}\"")
@@ -43,6 +43,9 @@ android {
 }
 
 dependencies {
+    implementation("com.google.android.play:app-update:2.1.0")
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.5")
     val bom = platform("androidx.compose:compose-bom:2024.09.00")
     implementation(bom)
     implementation("androidx.core:core-ktx:1.13.1")
